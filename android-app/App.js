@@ -584,8 +584,8 @@ function Chat() {
       <View style={styles.header}>
         <View style={{ flex: 1 }}>
           <View style={{ flexDirection: 'row', alignItems: 'center' }}>
-            <Text style={styles.title}>{t('appTitle', settings.lang)}</Text>
-            {settings.isPro ? <Text style={styles.proBadge}>PRO</Text> : null}
+            <Text style={[styles.title, { flexShrink: 1 }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>{t('appTitle', settings.lang)}</Text>
+            {settings.isPro ? <Text style={[styles.proBadge, { flexShrink: 0 }]}>PRO</Text> : null}
           </View>
           <Pressable onPress={() => setPicker(true)} hitSlop={8}>
             <Text style={styles.modelChip} numberOfLines={1}>
