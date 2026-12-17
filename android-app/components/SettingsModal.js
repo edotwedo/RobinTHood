@@ -9,6 +9,7 @@ import { applyLocalOnlyToggle } from '../settingsRules';
 import { checkOllamaEndpoint, discoverOllamaLan } from '../ollamaDiscovery';
 import { normalizeOllamaUrl } from '../ollamaConnection';
 import { FEEDBACK_MAX, submitFeedback } from '../report';
+import { billingSupported, proPrice, requestPurchase, restorePurchases } from '../iap';
 
 export function Field({ label, value, placeholder, onChange, secure }) {
   return (
@@ -115,6 +116,15 @@ export default function SettingsModal({
   const [feedback, setFeedback] = useState('');
   const [feedbackStatus, setFeedbackStatus] = useState('');
   const [feedbackSending, setFeedbackSending] = useState(false);
+  const [proBusy, setProBusy] = useState(false);
+  const [proStatus, setProStatus] = useState('');
+  const [price, setPrice] = useState(null); // Play's localized price; never hard-coded
+  useEffect(() => {
+    if (!visible || !billingSupported || settings.isPro) return undefined;
+    let live = true;
+    proPrice().then((p) => { if (live) setPrice(p); });
+    return () => { live = false; };
+  }, [visible, settings.isPro]);
   const sendingRef = useRef(false);
 
   const folderLabel = settings.filesUri ? (nameOf(settings.filesUri) || t('setChosenFolder', lang)) : t('setChooseFolder', lang);
@@ -351,6 +361,45 @@ export default function SettingsModal({
                 />
               </Stack>
             </Section>
+
+            {billingSupported ? (
+              <Section title={t('setProSection', lang)}>
+                {settings.isPro ? (
+                  <Row label={t('setProBuy', lang)} hint={proStatus || undefined} value={t('setActive', lang)} />
+                ) : (
+                  <Row
+                    label={t('setProBuy', lang)}
+                    hint={proStatus || t('setProBuyHint', lang)}
+                    value={proBusy ? '…' : price || undefined}
+                    onPress={async () => {
+                      if (proBusy) return;
+                      setProBusy(true);
+                      const r = await requestPurchase();
+                      setProBusy(false);
+                      if (r.status === 'purchased') { setSettings((s) => ({ ...s, isPro: true })); setProStatus(t('setProThanks', lang)); }
+                      else if (r.status === 'pending') setProStatus(t('setProPending', lang));
+                      else if (r.status === 'failed') setProStatus(r.error);
+                      else setProStatus('');
+                    }}
+                  />
+                )}
+                <Row
+                  label={t('setProRestore', lang)}
+                  onPress={async () => {
+                    if (proBusy) return;
+                    setProBusy(true);
+                    const r = await restorePurchases();
+                    setProBusy(false);
+                    if (r.error) setProStatus(r.error);
+                    else {
+                      setSettings((s) => ({ ...s, isPro: r.isPro }));
+                      setProStatus(r.isPro ? t('setProThanks', lang) : t('setProNone', lang));
+                    }
+                  }}
+                  last
+                />
+              </Section>
+            ) : null}
 
             <Section title={t('setPrivacySection', lang)}>
               <Row label={t('setPrivacyRow', lang)} onPress={onOpenPrivacy} last />

@@ -30,7 +30,9 @@
     "react": "19.1.0",
     "react-native": "0.81.5",
     "react-native-google-mobile-ads": "^16.5.0",
+    "react-native-iap": "^14.7.20",
     "react-native-keyboard-controller": "1.18.5",
+    "react-native-nitro-modules": "^0.35.10",
     "react-native-reanimated": "~4.1.1",
     "react-native-safe-area-context": "~5.6.0",
     "react-native-worklets": "0.5.1"

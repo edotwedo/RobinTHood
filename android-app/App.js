@@ -31,6 +31,7 @@ import PrivacyScreen from './components/PrivacyScreen';
 import ChatHistoryModal from './components/ChatHistoryModal';
 import ZeroState from './components/ZeroState';
 import { lightTick, successTick } from './haptics';
+import { billingSupported, startBilling } from './iap';
 
 const ALL_FILES = Boolean(Constants.expoConfig?.extra?.allFiles);
 const PACKAGE = Constants.expoConfig?.android?.package || 'com.edotwedo.robinthood';
@@ -228,6 +229,17 @@ function Chat() {
   useEffect(() => {
     if (loaded) AsyncStorage.setItem(KEYS.settings, JSON.stringify(settings)).catch(() => {});
   }, [settings, loaded]);
+
+  // RobinTHood Pro: Google Play is the only source of truth (release builds reset isPro on load, above).
+  // Runs after settings load so a restore can't be overwritten by the stored copy.
+  useEffect(() => {
+    if (!loaded || !billingSupported) return undefined;
+    let stop = () => {};
+    let cancelled = false;
+    startBilling((owned) => setSettings((s) => (s.isPro === owned ? s : { ...s, isPro: owned })))
+      .then((cleanup) => { if (cancelled) cleanup(); else stop = cleanup; });
+    return () => { cancelled = true; stop(); };
+  }, [loaded]);
 
   useEffect(() => {
     if (!loaded || !activeSessionId) return;
